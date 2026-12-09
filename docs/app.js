@@ -1,10 +1,9 @@
-// 국내외 축구 기사 한 화면 — 읽기 → 제외 → 중복 → 정렬·자르기 → 화면
+// 국내외 축구 기사 한 화면 — 읽기 → 제외 → 고른 구분만 → 최신순 → 화면
 // 규칙 원문: docs/data/RULES.md (화면과 검사가 이 파일 하나를 같이 쓴다)
 (function (root) {
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
   const LINK = /^https?:\/\/\S+$/;
   const KINDS = ["국내", "해외"];
-  const LIMIT = 10;
 
   // 따옴표 안 쉼표까지 처리하는 작은 CSV 읽기
   function parseCSV(text) {
@@ -35,35 +34,31 @@
       });
   }
 
-  // RULES.md 2번 — 앞선 이유 하나만
-  function reason(r) {
-    if (!r.제목) return "제목 빈칸";
-    if (!LINK.test(r.링크 || "")) return "링크 없음·형식 틀림";
-    if (!KINDS.includes(r.구분)) return "구분 틀림";
-    if (!DATE.test(r.날짜 || "")) return "날짜 형식 틀림";
-    if (!r.언론사) return "언론사 빈칸";
-    return "";
+  // RULES.md 2번 — 해당하는 이유를 모두 (요구 이슈 #19: 제목·날짜가 둘 다 비면 둘 다)
+  function reasons(r) {
+    const out = [];
+    if (!r.제목) out.push("제목이 비어 있음");
+    if (!r.날짜) out.push("날짜가 비어 있음");
+    else if (!DATE.test(r.날짜)) out.push("날짜 형식이 틀림");
+    if (!KINDS.includes(r.구분)) out.push("구분이 틀림");
+    if (!LINK.test(r.링크 || "")) out.push("링크가 비었거나 틀림");
+    return out;
   }
 
-  function process(rows) {
-    const excluded = [], dup = [], ok = [];
-    const seen = new Set();
+  // kind: "국내" 또는 "해외". 같은 제목·날짜 줄도 합치지 않는다(요구사항서 4절).
+  function process(rows, kind) {
+    const excluded = [], ok = [];
     rows.forEach((r, i) => {
-      const why = reason(r);
-      if (why) { excluded.push({ ...r, 이유: why }); return; }
-      if (seen.has(r.링크)) { dup.push({ ...r, 이유: "중복(같은 링크)" }); return; }
-      seen.add(r.링크);
-      ok.push({ ...r, 순번: i });
+      const why = reasons(r);
+      if (why.length) excluded.push({ ...r, 이유: why });
+      else ok.push({ ...r, 순번: i });
     });
-    const groups = KINDS.map(k => {
-      const all = ok.filter(r => r.구분 === k)
-        .sort((a, b) => b.날짜.localeCompare(a.날짜) || a.순번 - b.순번);
-      return { 구분: k, 기사: all.slice(0, LIMIT), 넘침: Math.max(0, all.length - LIMIT) };
-    });
-    return { 읽은: rows.length, groups, excluded, dup };
+    const shown = ok.filter(r => r.구분 === kind)
+      .sort((a, b) => b.날짜.localeCompare(a.날짜) || a.순번 - b.순번);
+    return { 읽은: rows.length, kind, shown, excluded };
   }
 
-  const api = { parseCSV, process, LIMIT };
+  const api = { parseCSV, process, KINDS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Brief = api;
 })(this);
