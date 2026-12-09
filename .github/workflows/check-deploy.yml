@@ -1,0 +1,97 @@
+name: 검사 후 배포
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 22 * * *" # UTC 22:17 = 한국 시각 매일 07:17 (정각은 붐벼서 비켜 잡음)
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 검사표 10줄 돌리기
+        run: node tests/check.js --json check.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check
+          path: check.json
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: check
+      - name: 화면에 갱신 시각·검사 결과·판 적기
+        run: |
+          export TODAY=$(TZ=Asia/Seoul date +%Y-%m-%d)
+          export NOW=$(TZ=Asia/Seoul date "+%Y-%m-%d %H:%M")
+          node -e '
+            const fs = require("fs");
+            const c = JSON.parse(fs.readFileSync("check.json", "utf8"));
+            fs.writeFileSync("docs/data/build.json", JSON.stringify({
+              기준일: process.env.TODAY,
+              갱신: process.env.NOW,
+              검사: c.통과 + "/" + c.전체,
+              판: process.env.GITHUB_SHA.slice(0, 7)
+            }));
+          '
+          cat docs/data/build.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      # 첫 배포가 GitHub 쪽 일시 오류(Fetching artifact metadata failed)로 실패하면 30초 뒤 한 번 더
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+  notify:
+    needs: [check, deploy]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: 실패하면 이슈 열기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          NOW=$(TZ=Asia/Seoul date "+%Y-%m-%d %H:%M")
+          cat > body.md <<EOF
+          - 언제: $NOW (한국 시각)
+          - 무엇이: ${{ github.event_name }} 실행 · 판 ${GITHUB_SHA:0:7}
+          - 검사: ${{ needs.check.result }} · 배포: ${{ needs.deploy.result }}
+          - 실행 기록: $RUN_URL
+
+          닫기 전에 세 줄: 무엇이 깨졌나 · 언제 알았나 · 무엇으로 되돌렸나 (깨져 있던 시간 n분)
+          EOF
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "[자동] 실행 실패 — $NOW · $RUN_URL" --body-file body.md
