@@ -5,26 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>국내외 축구 기사 한 화면 — 주경야독 12월 FDE</title>
 <style>
-:root{--bg:#f7f8fa;--ink:#1d2330;--sub:#5b6474;--card:#fff;--line:#e3e6eb;--kr:#1d5fa8;--kr-bg:#e8f0fb;--ex:#1e7a4d;--ex-bg:#e7f5ee;--warn:#9a5b00;--link:#1d5fa8}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--ink:#e8ebf0;--sub:#9aa3b2;--card:#1c2028;--line:#2b313c;--kr:#8ab8ff;--kr-bg:#1b2a40;--ex:#6fd3a0;--ex-bg:#17302a;--warn:#f0b35a;--link:#8ab8ff}}
-:root[data-theme="dark"]{--bg:#14171d;--ink:#e8ebf0;--sub:#9aa3b2;--card:#1c2028;--line:#2b313c;--kr:#8ab8ff;--kr-bg:#1b2a40;--ex:#6fd3a0;--ex-bg:#17302a;--warn:#f0b35a;--link:#8ab8ff}
+:root{--bg:#f7f8fa;--ink:#1d2330;--sub:#5b6474;--card:#fff;--line:#e3e6eb;--on:#1d5fa8;--on-ink:#fff;--warn:#9a5b00;--link:#1d5fa8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--ink:#e8ebf0;--sub:#9aa3b2;--card:#1c2028;--line:#2b313c;--on:#8ab8ff;--on-ink:#14171d;--warn:#f0b35a;--link:#8ab8ff}}
+:root[data-theme="dark"]{--bg:#14171d;--ink:#e8ebf0;--sub:#9aa3b2;--card:#1c2028;--line:#2b313c;--on:#8ab8ff;--on-ink:#14171d;--warn:#f0b35a;--link:#8ab8ff}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif}
 main{max-width:860px;margin:0 auto;padding:36px 16px}
 h1{font-size:26px;margin:0 0 4px}
 .lead{color:var(--sub);margin:0 0 16px}
-.flow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-weight:600;margin-bottom:20px}
 .syn{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--warn);color:var(--bg);font-size:12px;font-weight:700;margin-left:6px;vertical-align:2px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px 10px;margin-bottom:16px}
-h2{font-size:18px;margin:10px 0 6px;display:flex;align-items:center;gap:8px}
-h2 .tag{padding:2px 10px;border-radius:999px;font-size:14px}
-.k-국내{color:var(--kr);background:var(--kr-bg)}.k-해외{color:var(--ex);background:var(--ex-bg)}
-h2 small{font-weight:400;color:var(--sub);font-size:13px}
+.tabs{display:flex;gap:0;margin:0 0 12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:max-content}
+.tabs button{font:inherit;font-weight:700;padding:8px 22px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs button[aria-pressed="true"]{background:var(--on);color:var(--on-ink)}
+.flow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-weight:600;margin-bottom:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px 10px;margin-bottom:12px}
 ol{margin:0;padding-left:22px}
 li{padding:6px 0;border-bottom:1px solid var(--line)}
 li:last-child{border-bottom:0}
 li a{color:var(--link);font-weight:600;text-decoration:none}
 li a:hover{text-decoration:underline}
 li .meta{display:block;color:var(--sub);font-size:13px}
+.empty{padding:14px 0;font-weight:700;color:var(--sub)}
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
 summary{cursor:pointer;font-weight:600}
 table{border-collapse:collapse;width:100%;margin-top:8px}
@@ -36,14 +37,18 @@ th{color:var(--sub)}
 <body>
 <main>
 <h1>국내외 축구 기사 한 화면 <span class="syn">합성</span></h1>
-<p class="lead">국내 리그와 해외 리그 기사 제목을 한 화면에 모아, 언론사·날짜를 보고 제목을 누르면 원문으로 가는 학습용 사이트 · 지금 기사·언론사·팀은 모두 지어낸(합성) 것이고 링크는 예시 주소다</p>
+<p class="lead">「국내」 또는 「해외」를 고르면 그 구분의 기사 제목이 최신순으로 보이고, 언론사·날짜를 보고 제목을 누르면 원문으로 가는 학습용 사이트 · 지금 기사·언론사는 모두 지어낸(합성) 것이고 링크는 예시 주소다</p>
 
+<div class="tabs" role="group" aria-label="구분 고르기">
+  <button type="button" data-kind="국내" aria-pressed="true">국내</button>
+  <button type="button" data-kind="해외" aria-pressed="false">해외</button>
+</div>
 <div class="flow" id="flow">불러오는 중…</div>
-<div id="groups"></div>
+<section id="list"></section>
 <details id="exBox" hidden><summary id="exSum"></summary>
-  <table><thead><tr><th>줄</th><th>구분</th><th>제목</th><th>링크</th><th>이유</th></tr></thead><tbody id="ex"></tbody></table>
+  <table><thead><tr><th>줄</th><th>구분</th><th>제목</th><th>날짜</th><th>이유</th></tr></thead><tbody id="ex"></tbody></table>
 </details>
-<p class="lead" style="margin-top:16px">규칙: 국내가 위 · 묶음 안은 최근 날짜부터 · 묶음마다 10건까지 · 제목·링크·구분·날짜·언론사가 비거나 틀린 줄과 같은 링크 중복은 뺀다 — <a href="https://github.com/kwang1541/football-one-screen/blob/main/docs/data/RULES.md">규칙 전문</a></p>
+<p class="lead" style="margin-top:16px">규칙: 고른 구분의 기사만 · 날짜 최신순(같은 날짜는 파일 순서) · 같은 제목·날짜도 합치지 않음 · 제목이나 날짜가 비었거나 날짜가 YYYY-MM-DD가 아닌 줄은 빼고 이유를 보인다 — <a href="https://github.com/kwang1541/football-one-screen/blob/main/docs/data/RULES.md">규칙 전문</a></p>
 <p class="lead" id="build"></p>
 </main>
 <script src="app.js"></script>
@@ -54,23 +59,33 @@ Promise.all([
   fetch("data/meta.json").then(r => r.json()),
   fetch("data/build.json").then(r => r.ok ? r.json() : null).catch(() => null)
 ]).then(([csv, meta, build]) => {
-  const r = Brief.process(Brief.parseCSV(csv));
-  const n = k => r.groups.find(g => g.구분 === k);
-  const shown = r.groups.reduce((s, g) => s + g.기사.length, 0);
-  document.getElementById("flow").textContent =
-    `읽은 ${r.읽은}줄 → 제외 ${r.excluded.length} · 중복 ${r.dup.length} → 국내 ${n("국내").기사.length} · 해외 ${n("해외").기사.length} (보이는 기사 ${shown}건) · 출처 ${meta.출처}`;
-  document.getElementById("groups").innerHTML = r.groups.map(g => `
-    <section><h2><span class="tag k-${g.구분}">${g.구분}</span> ${g.기사.length}건${g.넘침 ? ` <small>외 ${g.넘침}건(오래된 기사)</small>` : ""}</h2>
-    ${g.기사.length ? `<ol>${g.기사.map(a => `<li><a href="${esc(a.링크)}" target="_blank" rel="noopener">${esc(a.제목)}</a><span class="meta">${esc(a.언론사)} · ${esc(a.날짜)}</span></li>`).join("")}</ol>` : `<p class="lead">기사 없음</p>`}
-    </section>`).join("");
-  const out = [...r.excluded, ...r.dup].sort((a, b) => a.줄 - b.줄);
-  if (out.length) {
-    const cnt = {};
-    out.forEach(x => cnt[x.이유] = (cnt[x.이유] || 0) + 1);
-    document.getElementById("exBox").hidden = false;
-    document.getElementById("exSum").textContent = `${out.length}줄 빠짐 — ` + Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(" · ");
-    document.getElementById("ex").innerHTML = out.map(x => `<tr><td>${x.줄}</td><td>${esc(x.구분)}</td><td>${esc(x.제목)}</td><td>${esc(x.링크)}</td><td>${esc(x.이유)}</td></tr>`).join("");
+  const rows = Brief.parseCSV(csv);
+  const start = new URLSearchParams(location.search).get("구분");
+  let kind = Brief.KINDS.includes(start) ? start : "국내";
+
+  function draw() {
+    const r = Brief.process(rows, kind);
+    document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.kind === kind)));
+    document.getElementById("flow").textContent =
+      `읽은 ${r.읽은}줄 → ${r.excluded.length}줄 제외 → ${kind} ${r.shown.length}건 · 출처 ${meta.출처}`;
+    document.getElementById("list").innerHTML = r.shown.length
+      ? `<ol>${r.shown.map(a => `<li><a href="${esc(a.링크)}" target="_blank" rel="noopener">${esc(a.제목)}</a><span class="meta">${esc(a.언론사)} · ${esc(a.날짜)}</span></li>`).join("")}</ol>`
+      : `<p class="empty">해당 기사 없음</p>`;
+    const box = document.getElementById("exBox");
+    box.hidden = !r.excluded.length;
+    if (r.excluded.length) {
+      const cnt = {};
+      r.excluded.forEach(x => x.이유.forEach(w => cnt[w] = (cnt[w] || 0) + 1));
+      document.getElementById("exSum").textContent = `${r.excluded.length}줄 제외 — ` + Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(" · ");
+      document.getElementById("ex").innerHTML = r.excluded.map(x => `<tr><td>${x.줄}</td><td>${esc(x.구분)}</td><td>${esc(x.제목)}</td><td>${esc(x.날짜)}</td><td>${esc(x.이유.join(" + "))}</td></tr>`).join("");
+    }
   }
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+    kind = b.dataset.kind;
+    const u = new URL(location.href); u.searchParams.set("구분", kind); history.replaceState(null, "", u);
+    draw();
+  }));
+  draw();
   document.getElementById("build").textContent = build
     ? `마지막 갱신 ${build.갱신} · 검사 ${build.검사} 통과 · 판 ${build.판}`
     : `내 PC에서 연 화면(자동 배포 정보 없음) · 데이터 기준 ${meta.기준일}`;
